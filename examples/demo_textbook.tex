@@ -1,0 +1,46 @@
+% Original, copyright-free demo chapter for templates/textbook-book.tex
+\section{Giới thiệu Bài toán Tối ưu hóa Lồi}
+
+Trong học máy và thống kê hiện đại, nhiều bài toán ước lượng tham số được đưa về việc tìm cực tiểu của một hàm mất mát khả vi $f : \mathbb{R}^d \to \mathbb{R}$ trên tập dữ liệu quan sát $\mathcal{D} = \{(x_i, y_i)\}_{i=1}^n$.
+
+\begin{tdef}[Định nghĩa: Hàm lồi]
+Một hàm $f : \mathbb{R}^d \to \mathbb{R}$ được gọi là \textbf{lồi} nếu với mọi $u, v \in \mathbb{R}^d$ và mọi $\lambda \in [0, 1]$:
+\[
+  f\bigl(\lambda u + (1 - \lambda)v\bigr) \le \lambda f(u) + (1 - \lambda)f(v).
+\]
+\end{tdef}
+
+\begin{tthm}[Định lý: Điều kiện tối ưu bậc nhất]
+Nếu $f$ là hàm lồi và khả vi trên $\mathbb{R}^d$, thì điểm $w^*$ là cực tiểu toàn cục của $f$ khi và chỉ khi:
+\[
+  \nabla f(w^*) = \mathbf{0}.
+\]
+\end{tthm}
+
+\subsection{So sánh các biến thể Gradient Descent}
+
+Bảng dưới đây tóm tắt đặc điểm chính của ba chiến lược cập nhật tham số phổ biến khi huấn luyện mô hình tuyến tính.
+
+\vspace{4pt}
+\begin{tabularx}{\textwidth}{@{}l C L@{}}
+  \toprule
+  \textbf{Phương pháp} & \textbf{Kích thước lô ($B$)} & \textbf{Đặc điểm hội tụ} \\
+  \midrule
+  Batch GD & $B = n$ & Hướng bước ổn định, chi phí mỗi vòng lặp cao với dữ liệu lớn. \\
+  Stochastic GD (SGD) & $B = 1$ & Cập nhật nhanh, dao động mạnh quanh điểm cực tiểu. \\
+  Mini-batch GD & $1 < B < n$ & Cân bằng giữa tốc độ tính toán vector hóa và độ ổn định. \\
+  \bottomrule
+\end{tabularx}
+\vspace{6pt}
+
+\begin{tnote}[Lưu ý thực hành]
+Khi dữ liệu đầu vào có thang đo chênh lệch lớn giữa các đặc trưng, hãy chuẩn hóa $x_j \leftarrow \frac{x_j - \mu_j}{\sigma_j}$ trước khi chọn tốc độ học $\eta$ để tránh hiện tượng dao động dọc theo khe dốc hẹp.
+\end{tnote}
+
+\begin{texample}[Ví dụ minh họa]
+Xét hàm mục tiêu $f(w) = \frac{1}{2}(w - 3)^2$. Với điểm khởi tạo $w_0 = 0$ và tốc độ học $\eta = 0.5$, bước cập nhật đầu tiên cho kết quả:
+\[
+  w_1 = w_0 - \eta \nabla f(w_0) = 0 - 0.5 \cdot (0 - 3) = 1.5.
+\]
+Sau $k$ bước lặp, sai số giảm theo cấp số nhân: $|w_k - 3| = 0.5^k \cdot 3$.
+\end{texample}

@@ -1,0 +1,181 @@
+\documentclass[aspectratio=169,10pt,t]{beamer}
+
+\usefonttheme[onlymath]{serif}
+\usepackage{fontspec}
+\setsansfont{%%MAIN_FONT%%}
+\setmainfont{%%MAIN_FONT%%}
+\setmonofont{Consolas}[Scale=0.88]
+
+\usepackage[vietnamese]{babel}
+\usepackage{amsmath, amssymb, mathtools, bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navy,
+  urlcolor=navy,
+  pdftitle={%%TITLE%%},
+  pdfauthor={%%AUTHOR%%}
+}
+
+% Color palette
+\definecolor{bgslide}{HTML}{FAFBFC}
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{tealdark}{HTML}{0F5257}
+\definecolor{amber}{HTML}{D97706}
+\definecolor{ink}{HTML}{1E293B}
+\definecolor{muted}{HTML}{64748B}
+\definecolor{linegray}{HTML}{CBD5E1}
+\definecolor{slatedark}{HTML}{334155}
+
+\setbeamercolor{background canvas}{bg=bgslide}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{itemize item}{fg=navy}
+\setbeamercolor{itemize subitem}{fg=tealdark}
+\setbeamercolor{enumerate item}{fg=navy}
+\setbeamercolor{title}{fg=navy}
+\setbeamercolor{frametitle}{fg=navy}
+\setbeamercolor{framesubtitle}{fg=tealdark}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=8mm, text margin right=8mm}
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{itemize subitem}[triangle]
+
+% Column helpers for tabularx
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+
+% Footer badge tracking
+\newcommand{\curslidebadge}{}
+\newcommand{\slidebadge}[1]{\gdef\curslidebadge{#1}}
+\newcommand{\insertslidebadge}{\curslidebadge}
+
+% Keep PDF bookmarks without filler section divider slides
+\AtBeginSection[]{}
+
+% Top accent bar and frame title
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.6pt,dp=0pt]{}%
+    {\color{amber}\rule{18mm}{2.6pt}}{\color{navy}\rule{\dimexpr\paperwidth-18mm\relax}{2.6pt}}%
+  \end{beamercolorbox}%
+  \vspace{3.5pt}%
+  \begin{minipage}[b]{\dimexpr\paperwidth-16mm\relax}%
+    \raggedright
+    {\large\bfseries\color{navy}\insertframetitle\par}%
+    \ifx\insertframesubtitle\@empty\else
+      \vspace{1pt}%
+      {\scriptsize\color{tealdark}\insertframesubtitle\par}%
+    \fi
+    \vspace{2.5pt}%
+    {\color{linegray}\hrule height 0.5pt}%
+  \end{minipage}%
+  \vspace{2pt}%
+}
+
+% Footline
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=16pt,dp=5pt,leftskip=8mm,rightskip=8mm]{}%
+    {\color{linegray}\hrule height 0.4pt}%
+    \vspace{3pt}%
+    \scriptsize\color{muted}%
+    %%TITLE%%\quad
+    \ifx\curslidebadge\@empty\else
+      \textcolor{navy}{\textbf{\insertslidebadge}}%
+    \fi
+    \hfill
+    \textcolor{ink}{\textbf{\insertframenumber} / \inserttotalframenumber}%
+  \end{beamercolorbox}%
+}
+
+% Callout boxes
+\tcbuselibrary{skins}
+
+\newtcolorbox{sdef}[1][Định nghĩa]{
+  colback=tealdark!4,
+  colframe=tealdark!80,
+  boxrule=0.5pt,
+  leftrule=2.5pt,
+  arc=1.5pt,
+  title=\textbf{#1},
+  coltitle=tealdark,
+  colbacktitle=tealdark!10,
+  fonttitle=\footnotesize\bfseries,
+  top=3pt, bottom=3pt, left=5pt, right=5pt,
+  boxsep=2pt
+}
+
+\newtcolorbox{sthm}[1][Định lý / Công thức]{
+  colback=navy!3,
+  colframe=navy,
+  boxrule=0.6pt,
+  leftrule=2.5pt,
+  arc=1.5pt,
+  title=\textbf{#1},
+  coltitle=white,
+  colbacktitle=navy,
+  fonttitle=\footnotesize\bfseries,
+  top=3pt, bottom=3pt, left=5pt, right=5pt,
+  boxsep=2pt
+}
+
+\newtcolorbox{sex}[1][Ví dụ]{
+  colback=gray!5,
+  colframe=slatedark!70,
+  boxrule=0.5pt,
+  leftrule=2.5pt,
+  arc=1.5pt,
+  title=\textbf{#1},
+  coltitle=navy,
+  colbacktitle=gray!14,
+  fonttitle=\footnotesize\bfseries,
+  top=3pt, bottom=3pt, left=5pt, right=5pt,
+  boxsep=2pt
+}
+
+\newtcolorbox{snote}[1][Lưu ý]{
+  colback=amber!6,
+  colframe=amber!85!black,
+  boxrule=0.5pt,
+  leftrule=2.5pt,
+  arc=1.5pt,
+  title=\textbf{#1},
+  coltitle=amber!80!black,
+  colbacktitle=amber!14,
+  fonttitle=\footnotesize\bfseries,
+  top=3pt, bottom=3pt, left=5pt, right=5pt,
+  boxsep=2pt
+}
+
+\begin{document}
+
+% ==================== COVER SLIDE ====================
+\begin{frame}[plain]
+  \vspace*{4pt}
+  {\color{amber}\rule{24mm}{3pt}}{\color{navy}\rule{\dimexpr\textwidth-24mm\relax}{3pt}}
+  \vspace{16mm}
+  {\footnotesize\bfseries\color{tealdark} %%AUTHOR%%\par}
+  \vspace{4mm}
+  {\Huge\bfseries\color{navy} %%TITLE%%\par}
+  \vspace{4mm}
+  {\large\itshape\color{slatedark} %%SUBTITLE%%\par}
+  \vfill
+  {\color{linegray}\hrule height 0.5pt}
+  \vspace{3mm}
+  {\scriptsize\color{muted} LaTeX Beamer 16:9 \textperiodcentered\ Biên dịch giữ nguyên cấu trúc 1--1 và công thức toán học\par}
+\end{frame}
+
+% ==================== TRANSLATED SLIDES ====================
+%%SECTIONS_CONTENT%%
+
+\end{document}

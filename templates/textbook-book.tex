@@ -1,0 +1,140 @@
+\documentclass[a4paper,11pt,oneside,openany]{book}
+
+\usepackage[a4paper,left=2.5cm,right=2.2cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{%%MAIN_FONT%%}
+\setsansfont{%%MAIN_FONT%%}
+\setmonofont{Consolas}[Scale=0.88]
+
+\usepackage[vietnamese]{babel}
+\usepackage{amsmath, amssymb, mathtools, bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
+
+% Palette
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{tealdark}{HTML}{0F5257}
+\definecolor{amber}{HTML}{D97706}
+\definecolor{ink}{HTML}{1E293B}
+\definecolor{muted}{HTML}{64748B}
+\definecolor{linegray}{HTML}{CBD5E1}
+\definecolor{slatedark}{HTML}{334155}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navy,
+  urlcolor=tealdark,
+  citecolor=navy,
+  pdftitle={%%TITLE%%},
+  pdfauthor={%%AUTHOR%%}
+}
+
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlist{itemsep=3pt, topsep=4pt}
+
+% Headers & footers
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}\leftmark}
+\fancyhead[R]{\small\color{navy}\textbf{%%TITLE%%}}
+\fancyfoot[C]{\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Breakable textbook boxes (avoid orphan blank gaps)
+\tcbuselibrary{skins,breakable}
+
+\newtcolorbox{tdef}[1][Định nghĩa]{
+  breakable,
+  colback=tealdark!4,
+  colframe=tealdark!80,
+  boxrule=0.5pt,
+  leftrule=3pt,
+  arc=1.5pt,
+  title=\textbf{#1},
+  coltitle=tealdark,
+  colbacktitle=tealdark!10,
+  fonttitle=\small\bfseries,
+  top=5pt, bottom=5pt, left=8pt, right=8pt
+}
+
+\newtcolorbox{tthm}[1][Định lý / Công thức]{
+  breakable,
+  colback=navy!3,
+  colframe=navy,
+  boxrule=0.6pt,
+  leftrule=3pt,
+  arc=1.5pt,
+  title=\textbf{#1},
+  coltitle=white,
+  colbacktitle=navy,
+  fonttitle=\small\bfseries,
+  top=5pt, bottom=5pt, left=8pt, right=8pt
+}
+
+\newtcolorbox{texample}[1][Ví dụ]{
+  breakable,
+  colback=gray!5,
+  colframe=slatedark!70,
+  boxrule=0.5pt,
+  leftrule=3pt,
+  arc=1.5pt,
+  title=\textbf{#1},
+  coltitle=navy,
+  colbacktitle=gray!14,
+  fonttitle=\small\bfseries,
+  top=5pt, bottom=5pt, left=8pt, right=8pt
+}
+
+\newtcolorbox{tnote}[1][Lưu ý]{
+  breakable,
+  colback=amber!6,
+  colframe=amber!85!black,
+  boxrule=0.5pt,
+  leftrule=3pt,
+  arc=1.5pt,
+  title=\textbf{#1},
+  coltitle=amber!80!black,
+  colbacktitle=amber!14,
+  fonttitle=\small\bfseries,
+  top=5pt, bottom=5pt, left=8pt, right=8pt
+}
+
+\begin{document}
+
+% ==================== TITLE PAGE ====================
+\begin{titlepage}
+  \thispagestyle{empty}
+  {\color{amber}\rule{3cm}{3pt}}{\color{navy}\rule{\dimexpr\textwidth-3cm\relax}{3pt}}
+  \vspace*{2.5cm}
+  {\small\bfseries\color{tealdark} %%AUTHOR%%\par}
+  \vspace{0.8cm}
+  {\Huge\bfseries\color{navy} %%TITLE%%\par}
+  \vspace{0.6cm}
+  {\Large\itshape\color{slatedark} %%SUBTITLE%%\par}
+  \vfill
+  {\color{linegray}\hrule height 0.5pt}
+  \vspace{0.4cm}
+  {\small\color{muted} Giáo trình học thuật định dạng LaTeX A4 \textperiodcentered\ Không tạo trang trắng trung gian\par}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+%%SECTIONS_CONTENT%%
+
+\end{document}
