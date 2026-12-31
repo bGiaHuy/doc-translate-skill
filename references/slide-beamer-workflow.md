@@ -53,4 +53,6 @@ Với mỗi batch trong `manifest.json`:
 
 ## 5. Hoàn tất & kiểm định
 
+Trước bước `sanitize`, khóa `work/glossary.json` và chạy vòng lặp **Đối chiếu nguồn MQM (Reflection) + `check-translation`** theo [semantic-reflection-workflow.md](semantic-reflection-workflow.md) để đảm bảo câu chữ tiếng Việt tự nhiên, giữ đúng thuật ngữ và không sót số liệu.
+
 Chạy `sanitize` + `validate-tex --mode beamer --expected-frames N` cho mọi chunk, sau đó `assemble`, `compile`, `verify --aspect-ratio 16:9` (kiểm tra `expected_pages = 1 + số_slide_gốc`, hoặc `+1` nếu có slide tổng quan) và `render --pages sample` để kiểm tra bằng mắt.

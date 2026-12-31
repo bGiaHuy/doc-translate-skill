@@ -15,6 +15,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from scripts.pdf_verify import render_pdf_pages, verify_pdf
 from scripts.pipeline import find_soffice, ingest_sources
+from scripts.semantic_qa import check_translation, load_text_or_blocks
 from scripts.tex_tools import (
     assemble_master_tex,
     compile_tex,
@@ -188,6 +189,32 @@ def _cmd_render(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_check_translation(args: argparse.Namespace) -> int:
+    source_text = load_text_or_blocks(Path(args.source).resolve())
+    target_text = load_text_or_blocks(Path(args.target).resolve())
+    glossary = (
+        json.loads(Path(args.glossary).resolve().read_text(encoding="utf-8"))
+        if args.glossary
+        else None
+    )
+    review_log = (
+        json.loads(Path(args.review_log).resolve().read_text(encoding="utf-8"))
+        if args.review_log
+        else None
+    )
+    res = check_translation(
+        source_text=source_text,
+        target_text=target_text,
+        glossary=glossary,
+        review_log=review_log,
+        max_sentence_words=args.max_sentence_words,
+        strict_calques=args.strict_calques,
+        strict_numbers=args.strict_numbers,
+    )
+    _print_json(res)
+    return 0 if res["ok"] else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="doctranslate",
@@ -261,6 +288,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_ren.add_argument("--dpi", type=int, default=150)
     p_ren.add_argument("--prefix", default="page")
     p_ren.set_defaults(func=_cmd_render)
+
+    p_chk = sub.add_parser(
+        "check-translation",
+        help="Check numeric preservation, glossary adherence, calques, long sentences, and MQM review status.",
+    )
+    p_chk.add_argument("--source", required=True, help="Source EN file (.txt/.md/.tex/.json).")
+    p_chk.add_argument("--target", required=True, help="Translated VI file (.txt/.md/.tex/.json).")
+    p_chk.add_argument("--glossary", default=None, help="Optional glossary.json path.")
+    p_chk.add_argument("--review-log", default=None, help="Optional MQM reflection JSON log.")
+    p_chk.add_argument("--max-sentence-words", type=int, default=55)
+    p_chk.add_argument("--strict-calques", action="store_true")
+    p_chk.add_argument("--strict-numbers", action="store_true")
+    p_chk.set_defaults(func=_cmd_check_translation)
 
     return parser
 

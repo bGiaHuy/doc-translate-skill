@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "doc-translate-skill"
-version = "0.1.0"
+version = "0.2.0"
 description = "AI Agent Skill and Python CLI for translating slides and academic documents into clean 16:9 LaTeX Beamer slides and LaTeX textbooks with automated verification"
 readme = "README.md"
 license = {file = "LICENSE"}

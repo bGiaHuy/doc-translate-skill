@@ -9,7 +9,8 @@ Dùng quy trình này khi người dùng muốn chuyển slide, PDF, DOCX hoặc
 
 ## 2. Quy tắc biên soạn chống AI slop
 
-1. Bám sát nguồn gốc do con người viết (giáo trình, tài liệu chính thức, bài giảng gốc) — tránh viết lại bằng văn phong sáo rỗng, chung chung kiểu chatbot.
+1. Khóa `work/glossary.json` và thực hiện đủ vòng lặp **Draft theo đoạn → Đối chiếu nguồn MQM (Reflection) → Tinh chỉnh & `check-translation`** theo [semantic-reflection-workflow.md](semantic-reflection-workflow.md) trước khi chạy `sanitize` để tránh câu văn dịch máy cứng/khó hiểu.
+2. Bám sát nguồn gốc do con người viết (giáo trình, tài liệu chính thức, bài giảng gốc) — tránh viết lại bằng văn phong sáo rỗng, chung chung kiểu chatbot.
 2. Giữ nguyên thuật ngữ chuyên môn tiếng Anh trong ngoặc khi cần (ví dụ: *xác suất có điều kiện (conditional probability)*) để sinh viên dễ tra cứu.
 3. Gõ toàn bộ công thức bằng LaTeX (`$...$`, `\[...\]`, `align*`) thay vì dán ký tự Unicode rời rạc hay ảnh công thức mờ.
 4. Gom toàn bộ **Tài liệu tham khảo (References)** xuống chương/phụ lục cuối sách thay vì rải rác làm đứt mạch đọc.

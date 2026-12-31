@@ -2,13 +2,13 @@
 
 **AI Agent Skill & Python CLI (`doctranslate`) dành cho sinh viên, giảng viên, kỹ sư và đội ngũ làm học liệu — dịch bộ slide (`.ppt`, `.pptx`, `.pdf`) và tài liệu học thuật sang LaTeX PDF sắc nét (slide Beamer 16:9 đối chiếu 1-1 hoặc giáo trình A4) mà không vỡ công thức toán, không mất bố cục và không sinh nội dung AI slop.**
 
-![Version](https://img.shields.io/badge/version-0.1.0-1B365D)
+![Version](https://img.shields.io/badge/version-0.2.0-1B365D)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
-![Tests](https://img.shields.io/badge/pytest-11%2F11%20passed-2E7D32)
+![Tests](https://img.shields.io/badge/pytest-18%2F18%20passed-2E7D32)
 ![License](https://img.shields.io/badge/license-MIT-D97706)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-0F5257)
 
-- **Trạng thái dự án:** `v0.1.0` (chưa phát hành bản GitHub Release đóng gói sẵn — cài trực tiếp từ mã nguồn hoặc qua `npx skills add`).
+- **Trạng thái dự án:** `v0.2.0` (chưa phát hành bản GitHub Release đóng gói sẵn — cài trực tiếp từ mã nguồn hoặc qua `npx skills add`).
 - **Nền tảng hỗ trợ:** Windows, macOS, Linux (Python `3.10+`).
 - **Giấy phép:** [MIT](LICENSE).
 - **Cài nhanh từ nguồn:** `git clone https://github.com/bGiaHuy/doc-translate-skill.git` hoặc `npx skills add bGiaHuy/doc-translate-skill`.
@@ -46,6 +46,7 @@ Khi dịch tài liệu học thuật bằng công cụ thông thường hoặc t
 - **Làm sạch & kiểm tra LaTeX tự động (`sanitize` / `validate-tex`):** Xóa ký tự PUA rác, chuyển Unicode toán/emoji sang LaTeX **chỉ bên ngoài** khối math, chèn `\par\vspace{3pt}` để tránh chú thích bám ngang cạnh ảnh, bọc ngoặc nhọn cho `[...]` trong tiêu đề `tcolorbox`, kiểm tra cân bằng môi trường và đếm đúng số `\begin{frame}`.
 - **Ghép và biên dịch ổn định (`assemble` / `compile`):** Tự động dò `tectonic`, `xelatex` hoặc `lualatex`; bắt đúng mã thoát thực tế (tránh lỗi giả do cảnh báo `Fontconfig` trên PowerShell Windows) và đếm cảnh báo `Overfull \hbox/\vbox`.
 - **Kiểm định PDF & kết xuất mẫu (`verify` / `render`):** Kiểm tra số trang, tỷ lệ khung (`16:9`, `4:3`, `a4`), bookmark TOC, trang trắng, ký tự lỗi `PUA` và xuất PNG trang mẫu để kiểm tra trực quan.
+- **Vòng lặp ngữ nghĩa 4 bước & `check-translation`:** Quy trình **Glossary → Draft theo đoạn → Đối chiếu nguồn MQM (TEaR Reflection) → Refine** ([`references/semantic-reflection-workflow.md`](references/semantic-reflection-workflow.md)) chống văn dịch máy (*translationese*) cứng/khó hiểu; lệnh `doctranslate check-translation` tự kiểm tra bảo toàn số liệu, tuân thủ `glossary.json`, phát hiện cụm từ dịch máy, câu quá dài và chặn nếu còn lỗi MQM `critical`/`major` chưa sửa.
 - **Quy tắc chống AI slop:** Bắt buộc giữ nguyên nghĩa, số liệu, công thức và hình minh họa; gom tài liệu tham khảo xuống cuối sách; khi tạo bản rút gọn luôn giữ nguyên bản đầy đủ.
 
 ---
@@ -102,7 +103,11 @@ Sau khi cài skill, bạn có thể ra lệnh tự nhiên:
 # Bước 1: Loại trùng SHA-256, convert Office -> PDF, ghép PDF gốc, xuất PNG + manifest.json
 doctranslate ingest ./slides --out-dir ./work --extract-images --dpi 150 --batch-size 10
 
-# Bước 2: (Agent đọc các ảnh PNG trong ./work/pages/ và sinh file ./work/chunks/d01_b01.tex)
+# Bước 2: (Agent lập ./work/glossary.json, dịch nháp theo đoạn -> ./work/chunks/d01_b01.tex,
+#         rồi đối chiếu nguồn MQM -> ./work/reviews/d01_b01_mqm.json)
+doctranslate check-translation --source ./work/source_d01_b01.txt \
+  --target ./work/chunks/d01_b01.tex --glossary ./work/glossary.json \
+  --review-log ./work/reviews/d01_b01_mqm.json
 
 # Bước 3: Làm sạch và kiểm tra chunk LaTeX
 doctranslate sanitize ./work/chunks/d01_b01.tex --in-place --assets-root ./work
@@ -121,7 +126,7 @@ doctranslate render ./work/output.pdf --out-dir ./work/preview --pages sample --
 
 Trên Linux/macOS, nếu máy không có font `Segoe UI`, thêm `--font "Noto Sans"` hoặc `--font "DejaVu Sans"` khi chạy `doctranslate assemble`.
 
-Chi tiết từng chế độ xem thêm tại [`references/slide-beamer-workflow.md`](references/slide-beamer-workflow.md), [`references/textbook-latex-workflow.md`](references/textbook-latex-workflow.md) và [`references/quality-and-pitfalls.md`](references/quality-and-pitfalls.md).
+Chi tiết từng chế độ xem thêm tại [`references/slide-beamer-workflow.md`](references/slide-beamer-workflow.md), [`references/textbook-latex-workflow.md`](references/textbook-latex-workflow.md), [`references/semantic-reflection-workflow.md`](references/semantic-reflection-workflow.md) và [`references/quality-and-pitfalls.md`](references/quality-and-pitfalls.md).
 
 ---
 
