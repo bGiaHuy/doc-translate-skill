@@ -1,38 +1,48 @@
-# Kiểm định Chất lượng & Các Lỗi Kinh Điển
+# Quality Verification, Float-Drift Fixes & Common Pitfalls
 
-Tổng hợp các lỗi thực tế đã gặp khi dịch hàng trăm trang slide/giáo trình sang LaTeX PDF và cách `scripts/cli.py` tự động xử lý hoặc phát hiện.
+Reference for automated checks and fixes built into `scripts/cli.py` (executed atomically by `cli.py build`).
 
-## 1. Các phép làm sạch tự động (`sanitize`)
+## 1. Sanitization & Syntax Validation (`sanitize` & `validate-tex`)
 
-| Lỗi thường gặp | Nguyên nhân | Cách `sanitize` xử lý |
+Both accept multiple files or a whole directory (`./work/chunks/`) and run automatically inside `cli.py build`:
+
+| Pitfall | Cause | Automated Handling |
 | --- | --- | --- |
-| Ký tự ô vuông / mất chữ (`U+F000..U+F0FF`) | Font `Symbol` / MathType PUA sót lại khi copy text | Xóa sạch mọi ký tự trong dải `U+F000..U+F0FF`, xóa zero-width space `\u200b`, chuẩn hóa NBSP `\u00a0`. |
-| Lỗi `Missing character` với `≤`, `→`, `✓`, `⚠️` | Unicode toán/emoji nằm ngoài chế độ toán | Thay bằng LaTeX (`$\le$`, `$\rightarrow$`, `$\checkmark$`, `[OK]`, `[!]`, `[X]`) **chỉ bên ngoài** khối math (`$...$`, `$$...$$`, `\[...\]`, `align`, `equation`) để không phá công thức hợp lệ. |
-| Chú thích bám ngang cạnh phải dưới cùng của ảnh | `\includegraphics{...}` đi ngay trước dòng `{\scriptsize ...}` thiếu `\par` hoặc `\\` | Tự động chèn `\par\vspace{3pt}` sau `\includegraphics[...]{...}` khi dòng kế tiếp là text chú thích. |
-| Lỗi biên dịch `! Paragraph ended` / sai tiêu đề `tcolorbox` | Tiêu đề tùy chọn chứa ngoặc vuông toán học như `\begin{sdef}[Phân phối đều trên $[a, b]$]` | Bọc vùng math chứa `[`/`]` trong dấu ngoặc nhọn: `\begin{sdef}[Phân phối đều trên {$[a, b]$}]`. |
-| Rò rỉ markdown fence ```` ```latex ```` | LLM trả về code block thay vì text LaTeX thuần | Tự động cắt bỏ fence đầu/cuối trước khi sanitize và validate. |
+| Missing/box glyphs (`U+F000..U+F0FF`) | Leftover Symbol/MathType PUA chars | Strips `U+F000..U+F0FF`, removes `\u200b`, normalizes `\u00a0`. |
+| `Missing character` for `≤`, `→`, `✓`, `⚠️` | Unicode math/emoji outside math mode | Converts to LaTeX (`$\le$`, `$\rightarrow$`, `$\checkmark$`, `[OK]`) **outside** math spans only. |
+| Plain text caption stuck beside image | `\includegraphics{...}` followed directly by plain text line | Inserts `\par\vspace{3pt}` while excluding `\caption`, `\captionof`, and `\label`. |
+| Brackets `[...]` breaking `tcolorbox` title | Optional title contains `$[a, b]$` | Wraps math brackets in braces `{$[a, b]$}` (idempotent). |
+| Unclosed environments / missing images | Missing `\end{figure*}`, `\end{table}`, `\end{minipage}` | `validate-tex` checks balanced environments, image file existence, and forbids `\chapter` in `article` mode. |
 
-## 2. Xử lý biên dịch trên Windows (`compile`)
+## 2. Compilation (`compile`)
 
-- **Cảnh báo `Fontconfig error` trên stderr của `tectonic.exe`:** Khi chạy trong PowerShell với `2>&1 | Tee-Object`, stderr có thể khiến PowerShell báo exit code `1` dù Tectonic biên dịch thành công. `scripts/cli.py compile` gọi `subprocess.run(..., capture_output=True)` nên luôn trả về mã thoát thật và đếm rõ số `Overfull \hbox`, `Overfull \vbox` và lỗi `! `.
-- **Đường dẫn Tectonic:** Truyền `--tectonic-path <path>` hoặc đặt biến môi trường `TECTONIC_PATH` nếu `tectonic` chưa nằm trong `PATH`. Nếu có `xelatex` hoặc `lualatex`, lệnh `compile --engine auto` sẽ tự động chạy 2 lượt để cập nhật mục lục và số trang.
-- **Font tiếng Việt:** Mặc định template dùng `Segoe UI` (sẵn có trên Windows) và `Consolas`. Trên Linux/macOS, truyền `--font "Noto Sans"` hoặc `--font "DejaVu Sans"` khi gọi `assemble`.
+- `compile --engine auto` prefers `tectonic`, then `xelatex` / `lualatex` (2 passes for TOC/refs).
+- Reports `overfull_hbox`, `overfull_vbox`, `Missing character`, and **`undefined_refs`** (`Reference '...' undefined` / `Citation '...' undefined`) to catch `??` in the PDF.
+- System Vietnamese fonts are auto-detected (`doctor` lists `installed_fonts`); no hardcoded Windows fonts.
 
-## 3. Kiểm tra PDF tự động (`verify`)
+## 3. Automated 1-1 Verification & Smart Flagging (`verify` / `compare` / `build`)
 
-Các chỉ số bắt buộc kiểm tra:
-- `ok`: `true`
-- `blank_pages`: `[]` (không có trang trắng không chữ/không ảnh)
-- `pua_chars`: `0` (không còn ký tự font Symbol lỗi)
-- `ratio`: `~1.778` cho `16:9` (±0.03), `~0.707` cho `a4` (±0.03)
-- `toc_count`: `>=` số chương/bộ slide gốc
-- `pages`: ở chế độ slide 1-1, bằng đúng `1 (bìa) + [1 (tổng quan nếu có)] + tổng số slide gốc`
+`build` runs `verify` + `compare --pages flagged` immediately after compilation:
+- **Page-by-page parity:** Checks `source_pages == translated_pages`, aspect ratio, exact `Figure k` ↔ `Hình k` and `Table m` ↔ `Bảng m` on each page `i`, and `char_ratio` (`0.55..1.85`).
+- **Margin overflow (`overflow_pages`):** Flags any text line extending within `< 2pt` of page edges.
+- **Text-on-image overlap (`overlap_pages`):** Flags text lines intersecting embedded image bboxes (`>= 30%` of line area).
+- **Untranslated English (`untranslated_pages`):** Flags body blocks (`>= 18` words) with zero Vietnamese diacritics and high English stopword density (automatically skips *References* / *Tài liệu tham khảo* and URLs).
+- **Scanned PDFs (`source_is_scanned`):** Auto-detected when source averages `< 30` chars/page with images; skips text-based `char_ratio`/caption checks and flags all pages for visual verification.
+- **Smart 2-tier flagging (`flagged_pages`):** A page is flagged for side-by-side PNG rendering (`[ORIGINAL | TRANSLATED]`) if it has:
+  1. Visual content (`has_visual`: images, figures, tables, or scanned source), OR
+  2. Any automated issue (`mismatched_pages`, overflow, overlap, untranslated text), OR
+  3. Anchor position (page 1 or last page).
 
-## 4. Checklist soi ảnh trực quan (`render --pages sample`)
+## 4. Fixing Float / Page Drift
 
-Mở tất cả PNG mẫu bằng `read_file` và kiểm tra:
-- Trang bìa: tiêu đề tiếng Việt đầy đủ dấu, không cắt lề, không dính header/footer thừa.
-- Slide/trang công thức: phân số, căn, tích phân, sigma, dấu `≤`/`≥`/`≠`/`≈`, chỉ số trên/dưới rõ nét.
-- Slide 2 cột có biểu đồ: ảnh không méo tỷ lệ, chú thích căn giữa ngay **bên dưới** ảnh (không dính cạnh phải đáy ảnh).
-- Bảng biểu: không tràn mép phải, tiêu đề cột rõ ràng, không rớt lẻ 1 dòng mồ côi.
-- Chân trang: badge chương/slide và số trang `X / Y` đúng thứ tự.
+1. **Block floats from entering References:** Load `placeins` and put `\FloatBarrier\clearpage` before Acknowledgments/References.
+2. **Pin single-column floats:** Use `\begin{center}...\includegraphics{...}\captionof{figure}{...}\end{center}` or `[H]` (`float` package).
+3. **Time 2-column starred floats (`figure*`/`table*`):** Declare them in the lower half of page `i-1` so they land at the top of page `i`.
+4. **Compensate for Vietnamese expansion:** Tune `\linespread{0.96}`–`0.98`, figure height, or `\textfloatsep`; never drop source content.
+
+## 5. Flagged Side-by-Side Visual Checklist (`./work/compare/compare_p*.png`)
+
+Inspect flagged composites in batches (5–8 images per turn) via `read_file`:
+- Same-page content parity (exact sections, `Hình k`, `Bảng m` on page `i`; zero floats stranded in References).
+- Zero margin overflow, zero text-on-image overlap, crisp math/tables, captions cleanly positioned.
+- Typography, margins, column layout, palette, and headers/footers faithfully match the original.

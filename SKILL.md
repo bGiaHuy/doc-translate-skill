@@ -2,85 +2,90 @@
 name: doc-translate-skill
 description: >
   Use this skill when the user asks to translate, convert, merge, or typeset
-  academic slide decks or documents (PPT, PPTX, PDF, DOCX, Markdown, or folder
-  exports) into crisp Vietnamese LaTeX PDFs — either 1-to-1 redesigned 16:9
-  LaTeX Beamer slides or structured A4 LaTeX textbooks/curricula. Preserves
-  exact math formulas (reading rendered PNGs via vision instead of garbled
-  MathType text extraction), keeps original plots and diagrams, prevents AI
-  slop/omissions, and verifies output PDFs automatically with PyMuPDF.
+  academic documents, papers, textbooks, or lecture notes (PDF, DOCX, PPT/PPTX,
+  or folder exports) into crisp Vietnamese LaTeX PDFs — faithfully cloning the
+  original geometry, margins, column layout, typography, and color palette
+  without fixed templates. Snapshots composite figures/plots directly from the
+  source PDF, translates in parallel batches with Batch 1 early calibration,
+  and runs atomic build + 1-1 flagged page verification with PyMuPDF.
 license: MIT
 compatibility: >
   Requires Python 3.10+ and PyMuPDF. Optional LibreOffice (for PPT/PPTX/DOCX
   conversion) and Tectonic, XeLaTeX, or LuaLaTeX (for PDF compilation).
 metadata:
   author: bGiaHuy
-  version: "0.1.0"
+  version: "0.3.0"
 ---
 
-# Document & Slide LaTeX Translation Skill
+# Document LaTeX PDF Translation Skill (Style-Matched, 1-1 Verified)
 
-Dịch và dàn trang lại bộ slide hoặc giáo trình học thuật sang **LaTeX PDF** sắc nét, trung thực với bản gốc và kiểm định tự động trước khi bàn giao.
+Translate and typeset academic papers, textbooks, or lecture notes into Vietnamese **LaTeX PDFs** by cloning the source document's exact geometry, typography, and palette (no fixed templates), compiling and verifying 1-1 page parity atomically (`build`).
 
-## Chọn chế độ xử lý
+## References
 
-Xác định rõ đầu ra trước khi bắt đầu (hỏi ngắn gọn nếu người dùng chưa nêu rõ muốn **slide 1-1** hay **giáo trình**):
+- **Style cloning & geometry profiling:** [references/style-cloning-workflow.md](references/style-cloning-workflow.md)
+- **LaTeX typesetting & parallel batch workflow:** [references/textbook-latex-workflow.md](references/textbook-latex-workflow.md)
+- **Quality checks, float-drift fixes & pitfalls:** [references/quality-and-pitfalls.md](references/quality-and-pitfalls.md)
 
-- **Slide 1-1 (Beamer 16:9):** khi nguồn là slide bài giảng (`.ppt`, `.pptx`, `.pdf`) và người dùng muốn dịch giữ nguyên **1 slide gốc = 1 slide dịch**, thiết kế lại hiện đại, giữ đồ thị gốc.
-  - Đọc [references/slide-beamer-workflow.md](references/slide-beamer-workflow.md).
-  - Template: [templates/beamer-16x9.tex](templates/beamer-16x9.tex).
-- **Giáo trình / Sách học thuật (LaTeX Book A4):** khi người dùng muốn gộp thành sách, tài liệu đọc, bản dịch nguyên văn (verbatim) hoặc bản rút gọn (compact) theo buổi/chương.
-  - Đọc [references/textbook-latex-workflow.md](references/textbook-latex-workflow.md).
-  - Template: [templates/textbook-book.tex](templates/textbook-book.tex).
-- **Xử lý lỗi biên dịch & Kiểm định chất lượng:** luôn đọc [references/quality-and-pitfalls.md](references/quality-and-pitfalls.md) trước bước `sanitize` / `compile` / `verify`.
+## Mandatory Rules
 
-## Quy tắc bắt buộc
+1. **Direct Style Cloning (No Fixed Templates):**
+   - Run `ingest` to measure `style_profile` (page size, **left/right/top/bottom margins**, columns, `columnsep`, body font size, **`leading_ratio`**, font family, color palette, `is_scanned`, and OS-installed Vietnamese fonts).
+   - Run `init-template` to generate `./work/template_matched.tex` from `style_profile`, then inspect 2–3 source PNGs via `read_file` to match title block, headers, and footers.
+2. **Fidelity & Zero Untranslated Leakage:** Never summarize, invent numbers, or drop paragraphs/captions. Leave no untranslated English body paragraphs (only references, URLs, and parenthetical technical terms remain in English).
+3. **Vision Over `get_text()` for Math & Scans:** Always read page PNGs in `./work/pages/` with `read_file` whenever formulas/MathType or scanned pages are present.
+4. **Snapshot Composite Figures (No Redrawing, No Fragment Splitting):**
+   - `ingest --extract-images` auto-clusters adjacent subfigures and snapshots each cluster at 250 DPI from the source PDF (preserving overlaid labels like `(a)/(b)` and avoiding transparent `SMask` black backgrounds).
+   - Use `crop-figure <pdf> --page P --bbox x0,y0,x1,y1 --out ./work/images/...png` for vector plots or custom regions.
+   - Retype pure math-formula images or text tables cleanly in LaTeX math / `tabular` and translate labels.
+5. **Batch 1 Early Calibration + Parallel Batch Translation:**
+   - **Calibrate early:** After translating Batch 1 (first 5–8 pages), immediately run `build --chunks ./work/chunks/d01_b01.tex --source ./work/original_merged.pdf --source-pages 1-8 --compare-pages flagged` to lock margins, font size, leading, and figure placement before scaling out.
+   - **Parallel batches:** For multi-batch documents, translate remaining batches in parallel; mark page boundaries (`% === PAGE i ===`) and pass the trailing paragraph of the prior boundary page (read-only context) so cross-page sentences translate seamlessly.
+6. **Strict 1-1 Page Parity & Flagged Verification (`build` + `--compare-pages flagged`):**
+   - Page `i` of the translated PDF must match page `i` of the source (same total pages, same `Hình k` ↔ `Figure k` and `Bảng m` ↔ `Table m`, no floats drifting across pages or into References).
+   - `build` runs `sanitize` → `validate-tex` → `assemble` → `compile` → `verify` → `compare --pages flagged` atomically, catching page/caption mismatches, char-density drift, **text-on-image overlap**, **margin overflow**, **untranslated English**, `undefined_refs` (`??`), PUA chars, and scanned PDFs.
+   - Visually inspect all flagged side-by-side composites (`./work/compare/compare_p*.png`) via `read_file`. If any page drifts or has defects, fix LaTeX and re-run `build` until `ok: true` and all flagged pages are clean.
 
-1. **Trung thực với bản gốc (chống AI slop):** Không tự ý tóm lược, bịa thêm số liệu hay bỏ sót khái niệm/ví dụ/chú thích. Trong chế độ **verbatim**, giữ nguyên toàn bộ nội dung và hình minh họa. Nếu tạo bản **compact**, phải lưu thành file mới và giữ nguyên bản gốc không sửa.
-2. **Không tin `get_text()` với công thức toán / MathType:** File `.ppt`/`.pptx`/`.pdf` học thuật thường vỡ ký hiệu MathType khi trích xuất text. Luôn chạy `ingest` để kết xuất từng trang thành PNG và đọc trực tiếp bằng vision (`read_file`).
-3. **Tỷ lệ 1-1 nghiêm ngặt ở chế độ slide:** Mỗi trang gốc tương ứng đúng 1 `\begin{frame}...\end{frame}` (`validate-tex --expected-frames N`).
-4. **Dọn sạch & kiểm định trước khi bàn giao:** Luôn chạy đủ chuỗi `sanitize` -> `validate-tex` -> `assemble` -> `compile` -> `verify` -> `render --pages sample` và mở các ảnh PNG mẫu bằng `read_file` để soi trực quan.
-5. **Bố cục sạch:** Không để trang trắng (`oneside,openany` cho sách), không cô lập 1 bảng đứng lẻ cả trang, gom toàn bộ tài liệu tham khảo (References) về cuối giáo trình.
+## 5-Stage CLI Pipeline (`doctranslate` / `python scripts/cli.py`)
 
-## Quy trình CLI (`doctranslate` / `python scripts/cli.py`)
-
-Kiểm tra môi trường trước khi chạy (cài đặt bằng `pip install -e .` hoặc `pip install -r requirements.txt`):
+Check environment and installed Vietnamese fonts:
 
 ```bash
 python scripts/cli.py doctor
 ```
 
-Chuỗi lệnh chuẩn:
+Standard sequence:
 
 ```bash
-# 1. Loại trùng SHA-256, convert Office -> PDF, ghép PDF có bookmark, xuất PNG + manifest.json
-python scripts/cli.py ingest ./slides --out-dir ./work --extract-images --dpi 150 --batch-size 10
+# 1. Ingest: deduplicate, convert, profile style (margins/cols/leading/fonts/palette/scan), cluster-snapshot figures, batch pages
+python scripts/cli.py ingest ./input.pdf --out-dir ./work --extract-images --dpi 150 --batch-size 8
 
-# 2. (Agent đọc ảnh PNG trong ./work/pages/ theo từng batch và sinh ./work/chunks/dXX_bYY.tex)
+# 2. Generate style-matched template dynamically (auto-detects OS fonts)
+python scripts/cli.py init-template ./work/manifest.json --out ./work/template_matched.tex --doc-class auto
 
-# 3. Làm sạch ký tự PUA, Unicode ngoài math mode, ngắt dòng chú thích ảnh, bảo vệ ngoặc [...] tcolorbox
-python scripts/cli.py sanitize ./work/chunks/d01_b01.tex --in-place --assets-root ./work
+# (Optional) Snapshot vector plot or custom figure region using normalized 0..1 bbox
+python scripts/cli.py crop-figure ./work/original_merged.pdf --page 6 --bbox 0.08,0.06,0.92,0.38 --out ./work/images/fig6.png --dpi 250
 
-# 4. Kiểm tra cân bằng môi trường LaTeX, thẻ cấm, đường dẫn ảnh và số frame 1-1
-python scripts/cli.py validate-tex ./work/chunks/d01_b01.tex --mode beamer --expected-frames 10 --assets-root ./work
+# 3. Translate Batch 1 (pages 1-8) -> early calibration build & 1-1 compare
+python scripts/cli.py build --chunks ./work/chunks/d01_b01.tex \
+  --template ./work/template_matched.tex --mode article --out ./work/cal_b01.tex \
+  --source ./work/original_merged.pdf --source-pages 1-8 --compare-pages flagged
 
-# 5. Ghép vào template master
-python scripts/cli.py assemble --chunks-dir ./work/chunks --manifest ./work/manifest.json \
-  --mode beamer --title "Tên môn học" --subtitle "Bộ slide tiếng Việt 16:9" \
-  --author "Đơn vị" --out ./work/output.tex
+# 4. Translate remaining batches in parallel -> chunks/d01_b02.tex ... d01_bNN.tex (peek prior boundary paragraph)
 
-# 6. Biên dịch PDF (tectonic / xelatex / lualatex)
-python scripts/cli.py compile ./work/output.tex --engine auto
-
-# 7. Kiểm định số trang, tỷ lệ khung, TOC, trang trắng, ký tự lỗi font PUA
-python scripts/cli.py verify ./work/output.pdf --aspect-ratio 16:9 --min-toc 1
-
-# 8. Kết xuất trang mẫu để soi trực quan bằng read_file
-python scripts/cli.py render ./work/output.pdf --out-dir ./work/preview --pages sample --dpi 150
+# 5. Full atomic build: sanitize -> validate -> assemble -> compile -> verify -> compare 1-1 (flagged)
+python scripts/cli.py build --chunks-dir ./work/chunks \
+  --template ./work/template_matched.tex --mode article --out ./work/output.tex \
+  --title "Document Title" --author "Author" \
+  --source ./work/original_merged.pdf --compare-out-dir ./work/compare --compare-pages flagged
 ```
 
-## Tiêu chuẩn hoàn tất
+## Completion Criteria
 
-Chỉ báo hoàn thành cho người dùng khi:
-- `verify` trả về `"ok": true`, `blank_pages: []`, `pua_chars: 0`, đúng tỷ lệ khung (`16:9` cho slide, `a4` cho giáo trình) và đúng số trang kỳ vọng.
-- Đã kiểm tra trực quan các ảnh PNG mẫu (trang bìa, nội dung chữ + công thức, trang có bảng/biểu đồ, trang cuối) không tràn lề, không đè chữ, chú thích nằm gọn dưới hình.
-- Ghi rõ mọi lỗi nhỏ ở slide gốc đã hiệu chỉnh (nếu có) và gắn kèm đường dẫn tới cả bản PDF gốc đã ghép lẫn bản PDF tiếng Việt mới.
+Report completion only when:
+- `build` returns `"ok": true`:
+  - `compile`: `exit_code: 0`, `undefined_refs: []`.
+  - `verify`: `blank_pages: []`, `overflow_pages: []`, `overlap_pages: []`, `untranslated_pages: []`, `pua_chars: 0`.
+  - `compare`: `source_pages == translated_pages`, `mismatched_pages: []`.
+- All flagged side-by-side composites (`./work/compare/compare_p*.png`) have been visually verified via `read_file` with 1-1 same-page content parity, zero overflow, and zero overlap.
+- Deliver clickable links to both the source PDF and the translated Vietnamese PDF.
